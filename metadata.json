@@ -1,0 +1,6 @@
+{
+  "name": "Copper (COP)",
+  "description": "Lightweight UTXO proof-of-work cryptocurrency node, Ed25519 wallet, and block explorer.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

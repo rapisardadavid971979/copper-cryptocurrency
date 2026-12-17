@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Copper (COP) Node Console</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+      background: #0b0f17;
+      color: #e2e8f0;
+      line-height: 1.5;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 24px; }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid #1e293b; padding-bottom: 16px; margin-bottom: 24px;
+    }
+    .brand { font-size: 20px; font-weight: 700; color: #f8fafc; letter-spacing: -0.01em; }
+    .metrics {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px; margin-bottom: 24px;
+    }
+    .card {
+      background: #111827; border: 1px solid #1f2937; border-radius: 10px; padding: 16px;
+    }
+    .label { font-size: 12px; color: #94a3b8; margin-bottom: 4px; }
+    .val { font-family: ui-monospace, monospace; font-size: 20px; font-weight: 600; color: #f8fafc; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    h2 { font-size: 15px; font-weight: 600; margin: 0 0 12px; color: #f1f5f9; }
+    input {
+      width: 100%; padding: 9px 12px; margin-bottom: 10px; border-radius: 8px;
+      border: 1px solid #334155; background: #0f172a; color: #f8fafc; font-size: 13px;
+      font-family: ui-monospace, monospace;
+    }
+    button {
+      padding: 9px 16px; border-radius: 8px; border: 0; cursor: pointer;
+      background: #c26a3d; color: #fff; font-weight: 600; font-size: 13px;
+    }
+    button:hover { background: #a8572e; }
+    pre {
+      background: #0f172a; border: 1px solid #1e293b; border-radius: 8px;
+      padding: 12px; font-size: 12px; overflow-x: auto; color: #cbd5e1;
+      font-family: ui-monospace, monospace;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #1e293b; }
+    th { color: #94a3b8; font-weight: 500; }
+    td.mono { font-family: ui-monospace, monospace; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">Copper Node</div>
+      <button onclick="refreshAll()">Refresh Node</button>
+    </header>
+
+    <section class="metrics">
+      <div class="card"><div class="label">Network</div><div class="val" id="m-symbol">COP</div></div>
+      <div class="card"><div class="label">Chain Height</div><div class="val" id="m-height">—</div></div>
+      <div class="card"><div class="label">Difficulty</div><div class="val" id="m-diff">—</div></div>
+      <div class="card"><div class="label">Mempool Tx</div><div class="val" id="m-mem">—</div></div>
+    </section>
+
+    <section class="grid">
+      <div class="card">
+        <h2>Wallet &amp; Mining</h2>
+        <button onclick="createWallet()">Generate Wallet</button>
+        <input id="w-addr" placeholder="Address" style="margin-top:10px" />
+        <input id="w-key" placeholder="Private Key (hex)" />
+        <div style="display:flex;gap:8px;">
+          <button onclick="checkBalance()">Check Balance</button>
+          <button onclick="mineBlock()">Mine Block</button>
+        </div>
+        <pre id="w-out">Ready.</pre>
+      </div>
+
+      <div class="card">
+        <h2>Send COP Units</h2>
+        <input id="tx-priv" placeholder="Sender Private Key (hex)" />
+        <input id="tx-to" placeholder="Recipient Address" />
+        <input id="tx-amt" type="number" placeholder="Amount (1 COP = 100,000,000 units)" />
+        <button onclick="sendTx()">Broadcast Transaction</button>
+        <pre id="tx-out">Idle.</pre>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Recent Blocks</h2>
+      <table>
+        <thead><tr><th>Height</th><th>Hash</th><th>Transactions</th><th>Nonce</th></tr></thead>
+        <tbody id="blocks-body"></tbody>
+      </table>
+    </section>
+  </div>
+
+  <script>
+    async function refreshAll() {
+      const [status, chain] = await Promise.all([
+        fetch('/status').then(r => r.json()),
+        fetch('/chain').then(r => r.json())
+      ]);
+      document.getElementById('m-symbol').textContent = status.symbol;
+      document.getElementById('m-height').textContent = status.height;
+      document.getElementById('m-diff').textContent = status.difficulty;
+      document.getElementById('m-mem').textContent = status.mempool;
+      const body = document.getElementById('blocks-body');
+      body.innerHTML = [...chain.chain].reverse().map(b =>
+        `<tr><td class="mono">${b.index}</td><td class="mono">${b.hash.slice(0, 24)}...</td><td class="mono">${b.transactions.length}</td><td class="mono">${b.nonce}</td></tr>`
+      ).join('');
+    }
+    async function createWallet() {
+      const w = await fetch('/wallet', { method: 'POST' }).then(r => r.json());
+      document.getElementById('w-addr').value = w.address;
+      document.getElementById('w-key').value = w.private_key;
+      document.getElementById('tx-priv').value = w.private_key;
+      document.getElementById('w-out').textContent = JSON.stringify(w, null, 2);
+    }
+    async function checkBalance() {
+      const addr = document.getElementById('w-addr').value.trim();
+      if (!addr) return;
+      const res = await fetch('/balance/' + encodeURIComponent(addr)).then(r => r.json());
+      document.getElementById('w-out').textContent = JSON.stringify(res, null, 2);
+    }
+    async function mineBlock() {
+      const addr = document.getElementById('w-addr').value.trim();
+      if (!addr) return;
+      document.getElementById('w-out').textContent = 'Mining...';
+      const res = await fetch('/mine', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ address: addr })
+      }).then(r => r.json());
+      document.getElementById('w-out').textContent = JSON.stringify(res, null, 2);
+      refreshAll();
+    }
+    async function sendTx() {
+      const payload = {
+        private_key: document.getElementById('tx-priv').value.trim(),
+        recipient: document.getElementById('tx-to').value.trim(),
+        amount: Number(document.getElementById('tx-amt').value)
+      };
+      const res = await fetch('/transactions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      }).then(r => r.json());
+      document.getElementById('tx-out').textContent = JSON.stringify(res, null, 2);
+      refreshAll();
+    }
+    refreshAll();
+  </script>
+</body>
+</html>
