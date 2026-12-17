@@ -1,10 +1,11 @@
 import argparse
 import os
+import json
 import threading
 import time
 import urllib.error
 import urllib.request
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, Response, jsonify, render_template, request
 
 from blockchain import Blockchain, Transaction, TxInput, TxOutput, Wallet
 
@@ -18,25 +19,58 @@ def create_app(blockchain: Blockchain) -> Flask:
 
     @app.get("/status")
     def status():
-        return jsonify({
-            "name": "Copper",
-            "symbol": "COP",
-            "height": len(blockchain.chain),
-            "difficulty": blockchain.difficulty,
-            "mempool": len(blockchain.mempool),
-        })
+        with blockchain.lock:
+            utxos = blockchain.unspent_outputs()
+            supply = sum(u["amount"] for u in utxos.values())
+            height = len(blockchain.chain)
+            return jsonify({
+                "name": "Copper",
+                "symbol": "COP",
+                "height": height,
+                "difficulty": blockchain.difficulty,
+                "mempool": len(blockchain.mempool),
+                "reward": blockchain.block_reward(height),
+                "supply": supply,
+                "valid": blockchain.validate_chain(blockchain.chain),
+            })
 
     @app.get("/chain")
     def chain():
-        return jsonify({"length": len(blockchain.chain), "chain": blockchain.to_list()})
+        with blockchain.lock:
+            return jsonify({"length": len(blockchain.chain), "chain": blockchain.to_list()})
+
+    @app.get("/chain/export")
+    def export_chain():
+        with blockchain.lock:
+            payload = json.dumps(blockchain.to_list(), indent=2)
+        return Response(
+            payload,
+            mimetype="application/json",
+            headers={"Content-Disposition": 'attachment; filename="chain.json"'},
+        )
 
     @app.get("/balance/<address>")
     def balance(address):
         return jsonify({"address": address, "balance": blockchain.balance(address)})
 
+    @app.get("/utxos")
+    def all_utxos():
+        with blockchain.lock:
+            return jsonify(list(blockchain.unspent_outputs().values()))
+
+    @app.get("/utxos/<address>")
+    def address_utxos(address):
+        with blockchain.lock:
+            utxos = [
+                u for u in blockchain.unspent_outputs().values()
+                if u["address"] == address
+            ]
+        return jsonify({"address": address, "utxos": utxos})
+
     @app.get("/mempool")
     def mempool():
-        return jsonify([tx.to_dict() for tx in blockchain.mempool.values()])
+        with blockchain.lock:
+            return jsonify([tx.to_dict() for tx in blockchain.mempool.values()])
 
     @app.post("/wallet")
     def new_wallet():
@@ -46,14 +80,47 @@ def create_app(blockchain: Blockchain) -> Flask:
             "private_key": wallet.export_private_key(),
         })
 
+    @app.post("/wallet/import")
+    def import_wallet():
+        body = request.get_json(silent=True) or {}
+        private_key = str(body.get("private_key", "")).strip()
+        try:
+            wallet = Wallet.from_private_key_hex(private_key)
+        except (ValueError, TypeError):
+            return jsonify({"error": "Invalid Ed25519 private key hex (expected 64 hex chars)"}), 400
+        return jsonify({
+            "address": wallet.address,
+            "private_key": wallet.export_private_key(),
+        })
+
+    @app.post("/verify")
+    def verify_chain():
+        with blockchain.lock:
+            valid = blockchain.validate_chain(blockchain.chain)
+            height = len(blockchain.chain)
+        return jsonify({"valid": valid, "height": height})
+
+    @app.post("/difficulty")
+    def set_difficulty():
+        body = request.get_json(silent=True) or {}
+        try:
+            difficulty = int(body.get("difficulty"))
+        except (TypeError, ValueError):
+            return jsonify({"error": "Invalid difficulty"}), 400
+        if difficulty < 1 or difficulty > 4:
+            return jsonify({"error": "Difficulty must be between 1 and 4"}), 400
+        with blockchain.lock:
+            blockchain.difficulty = difficulty
+        return jsonify({"difficulty": blockchain.difficulty})
+
     @app.post("/transactions")
     def send_transaction():
         body = request.get_json(force=True)
         try:
-            wallet = Wallet.from_private_key_hex(body["private_key"])
-            recipient = body["recipient"]
+            wallet = Wallet.from_private_key_hex(body["private_key"].strip())
+            recipient = str(body["recipient"]).strip()
             amount = int(body["amount"])
-        except (KeyError, ValueError):
+        except (KeyError, ValueError, AttributeError):
             return jsonify({"error": "Invalid request"}), 400
         if amount <= 0:
             return jsonify({"error": "Amount must be positive"}), 400
@@ -61,10 +128,17 @@ def create_app(blockchain: Blockchain) -> Flask:
             return jsonify({"error": "Cannot send to self"}), 400
 
         amount_units = amount
-        utxos = [
-            utxo for utxo in blockchain.unspent_outputs().values()
-            if utxo["address"] == wallet.address
-        ]
+        with blockchain.lock:
+            pending_spent = {
+                (inp.txid, inp.index)
+                for pending in blockchain.mempool.values()
+                for inp in pending.inputs
+            }
+            utxos = [
+                utxo for utxo in blockchain.unspent_outputs().values()
+                if utxo["address"] == wallet.address
+                and (utxo["txid"], utxo["index"]) not in pending_spent
+            ]
         selected = []
         total = 0
         for utxo in utxos:
@@ -73,7 +147,7 @@ def create_app(blockchain: Blockchain) -> Flask:
             if total >= amount_units:
                 break
         if total < amount_units:
-            return jsonify({"error": "Insufficient funds"}), 400
+            return jsonify({"error": "Insufficient unspent funds (or locked in mempool)"}), 400
 
         inputs = [
             TxInput(txid=utxo["txid"], index=utxo["index"])

@@ -3,156 +3,1331 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Copper (COP) Node Console</title>
+  <title>Copper (COP) — Node Console &amp; Block Explorer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
   <style>
-    :root { color-scheme: dark; }
+    :root {
+      color-scheme: dark;
+      --bg: #0B0E14;
+      --surface-1: #0F131B;
+      --surface-2: #121721;
+      --surface-3: #1A212E;
+      --border: #1E2634;
+      --border-strong: #2C374B;
+      --text: #E6EDF5;
+      --muted: #94A3B8;
+      --dim: #64748B;
+      --accent: #C86D3B;
+      --accent-hover: #B45E30;
+      --accent-text: #D97D4A;
+      --ok: #34D399;
+      --err: #F87171;
+    }
+
     * { box-sizing: border-box; }
+
     body {
       margin: 0;
-      font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
-      background: #0b0f17;
-      color: #e2e8f0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
       line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
     }
-    .wrap { max-width: 1120px; margin: 0 auto; padding: 24px; }
-    header {
-      display: flex; align-items: center; justify-content: space-between;
-      border-bottom: 1px solid #1e293b; padding-bottom: 16px; margin-bottom: 24px;
+
+    h1, h2, h3, .font-display {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      margin: 0;
     }
-    .brand { font-size: 20px; font-weight: 700; color: #f8fafc; letter-spacing: -0.01em; }
-    .metrics {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 12px; margin-bottom: 24px;
+
+    .mono, code, pre {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-variant-numeric: tabular-nums;
     }
+
+    .app-shell {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    @media (min-width: 1024px) {
+      .app-shell { flex-direction: row; }
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 100%;
+      background: var(--surface-1);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+
+    @media (min-width: 1024px) {
+      .sidebar {
+        width: 256px;
+        border-bottom: 0;
+        border-right: 1px solid var(--border);
+      }
+    }
+
+    .brand-bar {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      background: var(--accent);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .brand-name {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: -0.01em;
+    }
+
+    .nav {
+      padding: 12px;
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+    }
+
+    @media (min-width: 1024px) {
+      .nav { flex-direction: column; }
+    }
+
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 150ms ease, color 150ms ease;
+    }
+
+    .nav-btn:hover {
+      background: #141A24;
+      color: #E2E8F0;
+    }
+
+    .nav-btn.active {
+      background: var(--surface-3);
+      border-color: var(--border-strong);
+      color: #fff;
+    }
+
+    .nav-btn svg {
+      width: 16px;
+      height: 16px;
+      color: var(--dim);
+      flex-shrink: 0;
+    }
+
+    .nav-btn.active svg {
+      color: var(--accent-text);
+    }
+
+    .sidebar-wallet {
+      display: none;
+      margin-top: auto;
+      padding: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    @media (min-width: 1024px) {
+      .sidebar-wallet { display: block; }
+    }
+
+    /* Main column */
+    .main-col {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      padding: 14px 24px;
+      background: var(--surface-1);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .breadcrumb {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      min-width: 0;
+    }
+
+    .breadcrumb-root { color: var(--muted); white-space: nowrap; }
+    .breadcrumb-sep { color: #475569; }
+    .breadcrumb-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .notice {
+      padding: 10px 24px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: var(--surface-2);
+      color: #CBD5E1;
+    }
+
+    .notice.success { background: rgba(6, 78, 59, 0.25); color: #6EE7B7; }
+    .notice.error { background: rgba(127, 29, 29, 0.25); color: #FCA5A5; }
+    .notice.hidden { display: none; }
+
+    .content {
+      flex: 1;
+      width: 100%;
+      max-width: 1152px;
+      margin: 0 auto;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    /* Shared components */
     .card {
-      background: #111827; border: 1px solid #1f2937; border-radius: 10px; padding: 16px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
     }
-    .label { font-size: 12px; color: #94a3b8; margin-bottom: 4px; }
-    .val { font-family: ui-monospace, monospace; font-size: 20px; font-weight: 600; color: #f8fafc; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-bottom: 24px; }
-    h2 { font-size: 15px; font-weight: 600; margin: 0 0 12px; color: #f1f5f9; }
-    input {
-      width: 100%; padding: 9px 12px; margin-bottom: 10px; border-radius: 8px;
-      border: 1px solid #334155; background: #0f172a; color: #f8fafc; font-size: 13px;
-      font-family: ui-monospace, monospace;
+
+    .card-pad { padding: 20px; }
+    .card-header {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
     }
-    button {
-      padding: 9px 16px; border-radius: 8px; border: 0; cursor: pointer;
-      background: #c26a3d; color: #fff; font-weight: 600; font-size: 13px;
+
+    .card-title { font-size: 14px; font-weight: 600; color: #fff; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(1, minmax(0, 1fr));
+      gap: 16px;
     }
-    button:hover { background: #a8572e; }
-    pre {
-      background: #0f172a; border: 1px solid #1e293b; border-radius: 8px;
-      padding: 12px; font-size: 12px; overflow-x: auto; color: #cbd5e1;
-      font-family: ui-monospace, monospace;
+
+    @media (min-width: 640px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #1e293b; }
-    th { color: #94a3b8; font-weight: 500; }
-    td.mono { font-family: ui-monospace, monospace; }
+    @media (min-width: 1200px) {
+      .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+
+    .kpi-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .kpi-val { font-size: 24px; font-weight: 600; color: #fff; line-height: 1.25; }
+    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    .grid-3 { display: grid; grid-template-columns: 1fr; gap: 24px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 24px; }
+    .grid-5 { display: grid; grid-template-columns: 1fr; gap: 24px; }
+
+    @media (min-width: 1024px) {
+      .grid-3 { grid-template-columns: 1fr 2fr; }
+      .grid-2 { grid-template-columns: 1fr 1fr; }
+      .grid-5 { grid-template-columns: 2fr 3fr; }
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 150ms ease, opacity 150ms ease;
+    }
+
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-secondary {
+      background: var(--surface-3);
+      border-color: var(--border-strong);
+      color: #E2E8F0;
+      font-weight: 500;
+    }
+    .btn-secondary:hover:not(:disabled) { background: #222B3B; }
+    .btn-danger:hover:not(:disabled) { background: rgba(127, 29, 29, 0.45); color: #FECACA; }
+    .btn-link {
+      background: transparent;
+      border: 0;
+      padding: 0;
+      color: var(--accent-text);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .btn-link:hover { text-decoration: underline; }
+
+    .input, .select {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid #263042;
+      border-radius: 6px;
+      padding: 8px 12px;
+      color: #fff;
+      font-size: 12.5px;
+      outline: none;
+    }
+
+    .input:focus, .select:focus { border-color: var(--accent); }
+    .input::placeholder { color: var(--dim); }
+
+    .label-xs {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .segmented {
+      display: flex;
+      padding: 4px;
+      gap: 4px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+
+    .seg-btn {
+      flex: 1;
+      padding: 6px 8px;
+      border: 0;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .seg-btn.active {
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .hash-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 12px;
+    }
+
+    .truncate {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+
+    .icon-btn {
+      background: transparent;
+      border: 0;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 2px;
+      display: inline-flex;
+      align-items: center;
+    }
+    .icon-btn:hover { color: #fff; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
+    th {
+      padding: 10px 20px;
+      color: var(--muted);
+      font-weight: 500;
+      border-bottom: 1px solid var(--border);
+    }
+    td {
+      padding: 10px 20px;
+      border-bottom: 1px solid rgba(30, 38, 52, 0.6);
+      color: #CBD5E1;
+    }
+    tr.clickable:hover { background: #171E2B; cursor: pointer; }
+    .text-right { text-align: right; }
+
+    .divide-y > * + * { border-top: 1px solid var(--border); }
+
+    .block-list { max-height: 540px; overflow-y: auto; }
+    .block-item {
+      width: 100%;
+      text-align: left;
+      padding: 12px 16px;
+      border: 0;
+      border-bottom: 1px solid var(--border);
+      background: transparent;
+      color: inherit;
+      cursor: pointer;
+      display: block;
+    }
+    .block-item:hover { background: #161C27; }
+    .block-item.active { background: var(--surface-3); }
+
+    pre.code-block {
+      margin: 0;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 14px;
+      font-size: 12px;
+      color: #E2E8F0;
+      overflow-x: auto;
+      line-height: 1.55;
+    }
+
+    .tab-pane.hidden { display: none; }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <header>
-      <div class="brand">Copper Node</div>
-      <button onclick="refreshAll()">Refresh Node</button>
-    </header>
-
-    <section class="metrics">
-      <div class="card"><div class="label">Network</div><div class="val" id="m-symbol">COP</div></div>
-      <div class="card"><div class="label">Chain Height</div><div class="val" id="m-height">—</div></div>
-      <div class="card"><div class="label">Difficulty</div><div class="val" id="m-diff">—</div></div>
-      <div class="card"><div class="label">Mempool Tx</div><div class="val" id="m-mem">—</div></div>
-    </section>
-
-    <section class="grid">
-      <div class="card">
-        <h2>Wallet &amp; Mining</h2>
-        <button onclick="createWallet()">Generate Wallet</button>
-        <input id="w-addr" placeholder="Address" style="margin-top:10px" />
-        <input id="w-key" placeholder="Private Key (hex)" />
-        <div style="display:flex;gap:8px;">
-          <button onclick="checkBalance()">Check Balance</button>
-          <button onclick="mineBlock()">Mine Block</button>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand-bar">
+        <div class="brand-lockup">
+          <span class="brand-mark">Cu</span>
+          <span class="brand-name">Copper</span>
         </div>
-        <pre id="w-out">Ready.</pre>
+        <span class="mono" style="font-size:12px;color:var(--muted);">COP</span>
       </div>
 
-      <div class="card">
-        <h2>Send COP Units</h2>
-        <input id="tx-priv" placeholder="Sender Private Key (hex)" />
-        <input id="tx-to" placeholder="Recipient Address" />
-        <input id="tx-amt" type="number" placeholder="Amount (1 COP = 100,000,000 units)" />
-        <button onclick="sendTx()">Broadcast Transaction</button>
-        <pre id="tx-out">Idle.</pre>
-      </div>
-    </section>
+      <nav class="nav" aria-label="Primary Navigation">
+        <button type="button" class="nav-btn active" data-tab="overview">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+          <span>Overview</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="wallets">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+          <span>Wallets &amp; UTXOs</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="send">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          <span>Send COP</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="explorer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="8" height="8" rx="1"/><rect x="14" y="14" width="8" height="8" rx="1"/><path d="M6 10v4a2 2 0 0 0 2 2h6"/></svg>
+          <span>Block Explorer</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="reference">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+          <span>Node API &amp; CLI</span>
+        </button>
+      </nav>
 
-    <section class="card">
-      <h2>Recent Blocks</h2>
-      <table>
-        <thead><tr><th>Height</th><th>Hash</th><th>Transactions</th><th>Nonce</th></tr></thead>
-        <tbody id="blocks-body"></tbody>
-      </table>
-    </section>
+      <div class="sidebar-wallet">
+        <label class="label-xs" for="sidebar-wallet-select">Active Miner / Sender</label>
+        <select id="sidebar-wallet-select" class="select"></select>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:12px;color:var(--muted);">
+          <span>Balance</span>
+          <span id="sidebar-wallet-balance" class="mono" style="color:#E2E8F0;font-weight:500;">0.00 COP</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="main-col">
+      <header class="topbar">
+        <div class="breadcrumb">
+          <span class="breadcrumb-root">Copper Node</span>
+          <span class="breadcrumb-sep" aria-hidden="true">/</span>
+          <h1 id="topbar-title" class="breadcrumb-title">Overview</h1>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">
+          <button type="button" class="btn btn-secondary" onclick="refreshAll()">Refresh</button>
+          <button type="button" id="top-mine-btn" class="btn btn-primary" onclick="mineBlock()">Mine Block</button>
+        </div>
+      </header>
+
+      <div id="notice-banner" class="notice hidden" role="status">
+        <span id="notice-text" class="mono"></span>
+        <button type="button" class="icon-btn" style="font-size:12px;" onclick="hideNotice()">Dismiss</button>
+      </div>
+
+      <main class="content">
+        <!-- OVERVIEW TAB -->
+        <div id="tab-overview" class="tab-pane" style="display:flex;flex-direction:column;gap:24px;">
+          <section class="kpi-grid">
+            <div class="card card-pad">
+              <div class="kpi-label">Chain Height</div>
+              <div id="kpi-height" class="kpi-val mono">—</div>
+              <div id="kpi-height-sub" class="kpi-sub">PoW SHA-256</div>
+            </div>
+            <div class="card card-pad">
+              <div class="kpi-label">Active Wallet Balance</div>
+              <div id="kpi-balance" class="kpi-val mono">0.00</div>
+              <div id="kpi-balance-sub" class="kpi-sub">COP · 0 spendable UTXOs</div>
+            </div>
+            <div class="card card-pad">
+              <div class="kpi-label">Mempool Queue</div>
+              <div id="kpi-mempool" class="kpi-val mono">0</div>
+              <div class="kpi-sub">Pending signed transactions</div>
+            </div>
+            <div class="card card-pad">
+              <div class="kpi-label">Next Block Reward</div>
+              <div id="kpi-reward" class="kpi-val mono">50.00</div>
+              <div id="kpi-supply-sub" class="kpi-sub">COP · Supply 0.00 COP</div>
+            </div>
+          </section>
+
+          <section class="grid-3">
+            <div class="card card-pad" style="display:flex;flex-direction:column;gap:14px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <h2 class="card-title">Active Node Wallet</h2>
+                <button type="button" class="btn-link" onclick="switchTab('wallets')">Manage Wallets</button>
+              </div>
+              <div>
+                <div class="kpi-label">Wallet Label</div>
+                <div id="ov-wallet-label" style="font-size:14px;font-weight:500;color:#fff;">—</div>
+              </div>
+              <div>
+                <div class="kpi-label">Copper Address (SHA-256)</div>
+                <div class="hash-box">
+                  <span id="ov-wallet-addr" class="mono truncate">—</span>
+                  <button type="button" class="btn-link" onclick="copyActiveAddress()">Copy</button>
+                </div>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;padding-top:4px;">
+                <button type="button" class="btn btn-primary" onclick="mineBlock()">Mine Reward to Wallet</button>
+                <button type="button" class="btn btn-secondary" onclick="switchTab('send')">Send COP</button>
+              </div>
+            </div>
+
+            <div class="card card-pad" style="display:flex;flex-direction:column;gap:16px;">
+              <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+                <h2 class="card-title">Node Parameters &amp; Chain Tools</h2>
+                <span style="font-size:12px;color:var(--muted);">1 COP = 100,000,000 base units</span>
+              </div>
+              <div class="grid-2" style="gap:16px;">
+                <div>
+                  <span class="label-xs">Mining Difficulty (Leading Zeros)</span>
+                  <div class="segmented" id="diff-segmented">
+                    <button type="button" class="seg-btn mono" data-diff="1" onclick="setDifficulty(1)">1</button>
+                    <button type="button" class="seg-btn mono" data-diff="2" onclick="setDifficulty(2)">2</button>
+                    <button type="button" class="seg-btn mono" data-diff="3" onclick="setDifficulty(3)">3</button>
+                    <button type="button" class="seg-btn mono" data-diff="4" onclick="setDifficulty(4)">4</button>
+                  </div>
+                </div>
+                <div style="display:flex;align-items:flex-end;flex-wrap:wrap;gap:8px;">
+                  <button type="button" class="btn btn-secondary" onclick="verifyChain()">Verify Chain</button>
+                  <a class="btn btn-secondary" href="/chain/export" style="text-decoration:none;">Export chain.json</a>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="card" style="overflow:hidden;">
+            <div class="card-header">
+              <h2 class="card-title">Latest Blocks</h2>
+              <button type="button" class="btn-link" onclick="switchTab('explorer')">Open Full Explorer</button>
+            </div>
+            <div style="overflow-x:auto;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Height</th>
+                    <th>Block Hash</th>
+                    <th>Transactions</th>
+                    <th>Difficulty</th>
+                    <th class="text-right">Nonce</th>
+                  </tr>
+                </thead>
+                <tbody id="overview-blocks-body"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <!-- WALLETS & UTXOS TAB -->
+        <div id="tab-wallets" class="tab-pane hidden">
+          <div class="grid-3">
+            <div style="display:flex;flex-direction:column;gap:16px;">
+              <div class="card card-pad" style="display:flex;flex-direction:column;gap:12px;">
+                <h2 class="card-title">Create Ed25519 Wallet</h2>
+                <input id="new-wallet-label" class="input" type="text" placeholder="Wallet label (optional)" />
+                <button type="button" class="btn btn-primary" style="width:100%;" onclick="createWallet()">Generate New Keypair</button>
+              </div>
+
+              <form class="card card-pad" style="display:flex;flex-direction:column;gap:12px;" onsubmit="importWallet(event)">
+                <h2 class="card-title">Import Private Key Hex</h2>
+                <input id="import-priv-hex" class="input mono" type="text" placeholder="64-char Ed25519 raw private key hex" required />
+                <button type="submit" class="btn btn-secondary" style="width:100%;">Import Wallet</button>
+              </form>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:24px;">
+              <section class="card" style="overflow:hidden;">
+                <div class="card-header">
+                  <h2 id="keyring-title" class="card-title">Local Keyring</h2>
+                </div>
+                <div id="keyring-list" class="divide-y"></div>
+              </section>
+
+              <section class="card" style="overflow:hidden;">
+                <div class="card-header">
+                  <h2 id="utxo-title" class="card-title">Spendable UTXOs</h2>
+                </div>
+                <div id="utxo-container"></div>
+              </section>
+            </div>
+          </div>
+        </div>
+
+        <!-- SEND COP TAB -->
+        <div id="tab-send" class="tab-pane hidden">
+          <div class="grid-2">
+            <form class="card card-pad" style="display:flex;flex-direction:column;gap:16px;" onsubmit="sendTransaction(event)">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <h2 class="card-title">Create &amp; Sign UTXO Transaction</h2>
+                <span id="send-available" class="mono" style="font-size:12px;color:var(--muted);">Available: 0.00 COP</span>
+              </div>
+
+              <div>
+                <label class="label-xs" for="send-wallet-select">Sender Wallet</label>
+                <select id="send-wallet-select" class="select"></select>
+              </div>
+
+              <div>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                  <label class="label-xs" style="margin:0;" for="send-recipient">Recipient Copper Address</label>
+                  <button type="button" class="btn-link" onclick="fillOtherWallet()">Fill Other Local Wallet</button>
+                </div>
+                <input id="send-recipient" class="input mono" type="text" placeholder="64-character SHA-256 address" required />
+              </div>
+
+              <div style="display:grid;grid-template-columns:2fr 1fr;gap:12px;">
+                <div>
+                  <label class="label-xs" for="send-amount">Amount</label>
+                  <input id="send-amount" class="input mono" type="number" step="any" min="0" value="10" required />
+                </div>
+                <div>
+                  <span class="label-xs">Unit</span>
+                  <div class="segmented">
+                    <button type="button" class="seg-btn mono active" data-unit="COP" onclick="setUnitMode('COP')">COP</button>
+                    <button type="button" class="seg-btn mono" data-unit="UNITS" onclick="setUnitMode('UNITS')">UNITS</button>
+                  </div>
+                </div>
+              </div>
+
+              <button type="submit" class="btn btn-primary" style="width:100%;padding:10px 14px;">Sign &amp; Broadcast to Mempool</button>
+            </form>
+
+            <section class="card" style="overflow:hidden;display:flex;flex-direction:column;">
+              <div class="card-header">
+                <h2 id="mempool-title" class="card-title">Mempool (0)</h2>
+                <button type="button" id="mempool-mine-btn" class="btn-link hidden" onclick="mineBlock()">Confirm in Next Block</button>
+              </div>
+              <div id="mempool-list" class="divide-y"></div>
+            </section>
+          </div>
+        </div>
+
+        <!-- BLOCK EXPLORER TAB -->
+        <div id="tab-explorer" class="tab-pane hidden">
+          <div class="grid-5">
+            <div class="card" style="overflow:hidden;display:flex;flex-direction:column;">
+              <div style="padding:14px;border-bottom:1px solid var(--border);">
+                <input id="explorer-search" class="input" type="text" placeholder="Filter by height, hash, txid, address..." oninput="renderExplorer()" />
+              </div>
+              <div id="explorer-block-list" class="block-list"></div>
+            </div>
+
+            <div class="card card-pad" id="explorer-inspector"></div>
+          </div>
+        </div>
+
+        <!-- NODE API & CLI TAB -->
+        <div id="tab-reference" class="tab-pane hidden">
+          <div class="grid-2">
+            <section class="card card-pad" style="display:flex;flex-direction:column;gap:14px;">
+              <h2 class="card-title">Python Node &amp; CLI Quickstart</h2>
+              <p style="margin:0;font-size:12.5px;color:var(--muted);">
+                Copper Flask node (<code class="mono">app.py</code>), consensus engine (<code class="mono">blockchain.py</code>), and command-line interface (<code class="mono">cli.py</code>).
+              </p>
+              <pre class="code-block">pip install -r requirements.txt
+python app.py --host 127.0.0.1 --port 5000 --difficulty 3
+
+# CLI commands
+python cli.py wallet
+python cli.py mine &lt;address&gt;
+python cli.py balance &lt;address&gt;
+python cli.py send &lt;private_key&gt; &lt;recipient&gt; &lt;amount_units&gt;</pre>
+
+              <div style="padding-top:8px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:10px;">
+                <h3 class="card-title">Connected Peer Nodes</h3>
+                <form style="display:flex;gap:8px;" onsubmit="addPeer(event)">
+                  <input id="peer-url-input" class="input mono" type="url" placeholder="http://127.0.0.1:5001" required />
+                  <button type="submit" class="btn btn-secondary">Add Peer</button>
+                </form>
+                <div id="peers-list" style="font-size:12px;color:var(--muted);"></div>
+              </div>
+            </section>
+
+            <section class="card card-pad" style="display:flex;flex-direction:column;gap:12px;">
+              <h2 class="card-title">Flask HTTP Endpoints</h2>
+              <div class="divide-y" style="font-size:12px;">
+                <div style="padding:10px 0;"><code style="color:var(--accent-text);">GET /status</code><div style="color:var(--muted);margin-top:2px;">Node name, symbol (COP), height, difficulty, mempool size, supply</div></div>
+                <div style="padding:10px 0;"><code style="color:var(--accent-text);">GET /chain · GET /chain/export</code><div style="color:var(--muted);margin-top:2px;">Full block chain array or downloadable chain.json</div></div>
+                <div style="padding:10px 0;"><code style="color:var(--accent-text);">GET /balance/&lt;address&gt; · GET /utxos/&lt;address&gt;</code><div style="color:var(--muted);margin-top:2px;">Total unspent balance and spendable UTXO outpoints</div></div>
+                <div style="padding:10px 0;"><code style="color:var(--accent-text);">POST /wallet · POST /wallet/import</code><div style="color:var(--muted);margin-top:2px;">Generate or import Ed25519 address and raw private key hex</div></div>
+                <div style="padding:10px 0;"><code style="color:var(--accent-text);">POST /transactions</code><div style="color:var(--muted);margin-top:2px;">Sign and broadcast a UTXO transaction to mempool and peers</div></div>
+                <div style="padding:10px 0;"><code style="color:var(--accent-text);">POST /mine · POST /verify · POST /difficulty</code><div style="color:var(--muted);margin-top:2px;">Mine PoW block, validate chain consensus, or adjust difficulty</div></div>
+                <div style="padding:10px 0;"><code style="color:var(--accent-text);">GET /peers · POST /peers</code><div style="color:var(--muted);margin-top:2px;">List or register peer node URLs for chain sync</div></div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
   </div>
 
   <script>
-    async function refreshAll() {
-      const [status, chain] = await Promise.all([
-        fetch('/status').then(r => r.json()),
-        fetch('/chain').then(r => r.json())
+    const COIN = 100000000;
+    const STORAGE_WALLETS = 'copper_flask_wallets_v1';
+    const STORAGE_ACTIVE = 'copper_flask_active_wallet_v1';
+
+    const state = {
+      tab: 'overview',
+      status: { height: 0, difficulty: 3, mempool: 0, reward: 50 * COIN, supply: 0, valid: true },
+      chain: [],
+      mempool: [],
+      peers: [],
+      wallets: [],
+      activeAddress: '',
+      utxos: [],
+      balances: {},
+      unitMode: 'COP',
+      selectedBlockIndex: null,
+      revealedKeys: {},
+      mining: false
+    };
+
+    const tabTitles = {
+      overview: 'Overview',
+      wallets: 'Wallets & UTXOs',
+      send: 'Send Transaction',
+      explorer: 'Block Explorer',
+      reference: 'Node API & CLI'
+    };
+
+    function escapeHtml(value) {
+      return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatCop(units) {
+      const whole = Number(units || 0) / COIN;
+      return whole.toLocaleString('en-US', {
+        minimumFractionDigits: whole % 1 === 0 ? 2 : 4,
+        maximumFractionDigits: 8
+      });
+    }
+
+    function truncateHex(value, head = 12, tail = 8) {
+      const s = String(value || '');
+      if (s.length <= head + tail + 3) return s;
+      return s.slice(0, head) + '...' + s.slice(-tail);
+    }
+
+    function formatTime(ts) {
+      return new Date(Number(ts) * 1000).toLocaleString('en-US', {
+        month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit'
+      });
+    }
+
+    function showNotice(text, tone = 'neutral') {
+      const el = document.getElementById('notice-banner');
+      el.className = 'notice ' + (tone === 'success' ? 'success' : tone === 'error' ? 'error' : '');
+      document.getElementById('notice-text').textContent = text;
+    }
+
+    function hideNotice() {
+      document.getElementById('notice-banner').classList.add('hidden');
+    }
+
+    function saveWallets() {
+      localStorage.setItem(STORAGE_WALLETS, JSON.stringify(state.wallets));
+      localStorage.setItem(STORAGE_ACTIVE, state.activeAddress);
+    }
+
+    function getActiveWallet() {
+      return state.wallets.find(w => w.address === state.activeAddress) || state.wallets[0] || null;
+    }
+
+    async function ensureInitialWallets() {
+      try {
+        const stored = JSON.parse(localStorage.getItem(STORAGE_WALLETS) || '[]');
+        if (Array.isArray(stored) && stored.length > 0) {
+          state.wallets = stored;
+          state.activeAddress = localStorage.getItem(STORAGE_ACTIVE) || stored[0].address;
+          return;
+        }
+      } catch {}
+
+      const [w1, w2] = await Promise.all([
+        fetch('/wallet', { method: 'POST' }).then(r => r.json()),
+        fetch('/wallet', { method: 'POST' }).then(r => r.json())
       ]);
-      document.getElementById('m-symbol').textContent = status.symbol;
-      document.getElementById('m-height').textContent = status.height;
-      document.getElementById('m-diff').textContent = status.difficulty;
-      document.getElementById('m-mem').textContent = status.mempool;
-      const body = document.getElementById('blocks-body');
-      body.innerHTML = [...chain.chain].reverse().map(b =>
-        `<tr><td class="mono">${b.index}</td><td class="mono">${b.hash.slice(0, 24)}...</td><td class="mono">${b.transactions.length}</td><td class="mono">${b.nonce}</td></tr>`
+      state.wallets = [
+        { label: 'Primary Node Wallet', address: w1.address, private_key: w1.private_key },
+        { label: 'Treasury Wallet', address: w2.address, private_key: w2.private_key }
+      ];
+      state.activeAddress = w1.address;
+      saveWallets();
+    }
+
+    function switchTab(tab) {
+      state.tab = tab;
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tab);
+      });
+      Object.keys(tabTitles).forEach(key => {
+        const pane = document.getElementById('tab-' + key);
+        if (pane) pane.classList.toggle('hidden', key !== tab);
+      });
+      document.getElementById('topbar-title').textContent = tabTitles[tab] || 'Overview';
+    }
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    async function refreshAll() {
+      const [status, chainRes, mempool, peers] = await Promise.all([
+        fetch('/status').then(r => r.json()),
+        fetch('/chain').then(r => r.json()),
+        fetch('/mempool').then(r => r.json()),
+        fetch('/peers').then(r => r.json())
+      ]);
+      state.status = status;
+      state.chain = chainRes.chain || [];
+      state.mempool = Array.isArray(mempool) ? mempool : [];
+      state.peers = Array.isArray(peers) ? peers : [];
+      if (state.selectedBlockIndex === null && state.chain.length > 0) {
+        state.selectedBlockIndex = state.chain[state.chain.length - 1].index;
+      }
+
+      const active = getActiveWallet();
+      if (active) {
+        state.activeAddress = active.address;
+      }
+
+      await Promise.all(
+        state.wallets.map(async w => {
+          const res = await fetch('/balance/' + encodeURIComponent(w.address)).then(r => r.json());
+          state.balances[w.address] = res.balance || 0;
+        })
+      );
+
+      if (active) {
+        const utxoRes = await fetch('/utxos/' + encodeURIComponent(active.address)).then(r => r.json());
+        state.utxos = utxoRes.utxos || [];
+      } else {
+        state.utxos = [];
+      }
+
+      renderAll();
+    }
+
+    function renderAll() {
+      const active = getActiveWallet();
+      const activeBal = active ? (state.balances[active.address] || 0) : 0;
+
+      // Wallet selects
+      const optionsHtml = state.wallets.map(w => {
+        const bal = formatCop(state.balances[w.address] || 0);
+        return `<option value="${escapeHtml(w.address)}" ${w.address === state.activeAddress ? 'selected' : ''}>${escapeHtml(w.label)} (${bal} COP)</option>`;
+      }).join('');
+      const sidebarSel = document.getElementById('sidebar-wallet-select');
+      const sendSel = document.getElementById('send-wallet-select');
+      sidebarSel.innerHTML = state.wallets.map(w =>
+        `<option value="${escapeHtml(w.address)}" ${w.address === state.activeAddress ? 'selected' : ''}>${escapeHtml(w.label)}</option>`
       ).join('');
+      sendSel.innerHTML = optionsHtml;
+      document.getElementById('sidebar-wallet-balance').textContent = formatCop(activeBal) + ' COP';
+
+      // KPIs
+      document.getElementById('kpi-height').textContent = state.status.height ?? 0;
+      document.getElementById('kpi-height-sub').textContent = (state.status.valid ? 'Consensus valid' : 'Validation error') + ' · PoW SHA-256';
+      document.getElementById('kpi-balance').textContent = formatCop(activeBal);
+      document.getElementById('kpi-balance-sub').textContent = `COP · ${state.utxos.length} spendable UTXOs`;
+      document.getElementById('kpi-mempool').textContent = state.status.mempool ?? state.mempool.length;
+      document.getElementById('kpi-reward').textContent = formatCop(state.status.reward ?? 50 * COIN);
+      document.getElementById('kpi-supply-sub').textContent = `COP · Supply ${formatCop(state.status.supply ?? 0)} COP`;
+
+      // Active wallet card
+      document.getElementById('ov-wallet-label').textContent = active ? active.label : '—';
+      document.getElementById('ov-wallet-addr').textContent = active ? active.address : '—';
+
+      // Difficulty buttons
+      document.querySelectorAll('#diff-segmented .seg-btn').forEach(btn => {
+        btn.classList.toggle('active', Number(btn.dataset.diff) === Number(state.status.difficulty));
+      });
+
+      // Latest blocks table
+      const latestBody = document.getElementById('overview-blocks-body');
+      latestBody.innerHTML = [...state.chain].reverse().slice(0, 6).map(b => `
+        <tr class="clickable" onclick="inspectBlock(${Number(b.index)}, true)">
+          <td class="mono" style="color:#fff;font-weight:500;">#${Number(b.index)}</td>
+          <td class="mono">${escapeHtml(truncateHex(b.hash, 14, 10))}</td>
+          <td class="mono">${b.transactions.length}</td>
+          <td class="mono">${Number(b.difficulty)}</td>
+          <td class="mono text-right">${Number(b.nonce).toLocaleString('en-US')}</td>
+        </tr>
+      `).join('');
+
+      renderWallets();
+      renderMempool(activeBal);
+      renderExplorer();
+      renderPeers();
     }
-    async function createWallet() {
-      const w = await fetch('/wallet', { method: 'POST' }).then(r => r.json());
-      document.getElementById('w-addr').value = w.address;
-      document.getElementById('w-key').value = w.private_key;
-      document.getElementById('tx-priv').value = w.private_key;
-      document.getElementById('w-out').textContent = JSON.stringify(w, null, 2);
+
+    function renderWallets() {
+      document.getElementById('keyring-title').textContent = `Local Keyring (${state.wallets.length})`;
+      document.getElementById('keyring-list').innerHTML = state.wallets.map((w, idx) => {
+        const isActive = w.address === state.activeAddress;
+        const bal = state.balances[w.address] || 0;
+        const revealed = Boolean(state.revealedKeys[w.address]);
+        return `
+          <div style="padding:16px;display:flex;flex-direction:column;gap:10px;">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
+              <div>
+                <span style="font-size:14px;font-weight:600;color:#fff;">${escapeHtml(w.label)}</span>
+                ${isActive ? '<span style="font-size:12px;color:var(--accent-text);font-weight:500;margin-left:6px;">· Active</span>' : ''}
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span class="mono" style="font-size:13px;font-weight:600;color:#fff;">${formatCop(bal)} COP</span>
+                ${!isActive ? `<button type="button" class="btn btn-secondary" style="padding:4px 10px;" onclick="setActiveWallet('${escapeHtml(w.address)}')">Set Active</button>` : ''}
+                ${state.wallets.length > 1 ? `<button type="button" class="btn-link" style="color:var(--muted);" onclick="removeWallet(${idx})">Remove</button>` : ''}
+              </div>
+            </div>
+            <div class="hash-box">
+              <span style="color:var(--muted);flex-shrink:0;">Address</span>
+              <span class="mono truncate" style="flex:1;">${escapeHtml(w.address)}</span>
+              <button type="button" class="btn-link" onclick="copyText('${escapeHtml(w.address)}', 'Address copied')">Copy</button>
+            </div>
+            <div class="hash-box">
+              <span style="color:var(--muted);flex-shrink:0;">Private Key</span>
+              <span class="mono truncate" style="flex:1;">${revealed ? escapeHtml(w.private_key) : '••••••••••••••••••••••••••••••••'}</span>
+              <button type="button" class="btn-link" style="color:var(--muted);" onclick="toggleReveal('${escapeHtml(w.address)}')">${revealed ? 'Hide' : 'Reveal'}</button>
+              <button type="button" class="btn-link" onclick="copyText('${escapeHtml(w.private_key)}', 'Private key copied')">Copy</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const active = getActiveWallet();
+      document.getElementById('utxo-title').textContent = 'Spendable UTXOs for ' + (active ? active.label : 'Active Wallet');
+      const utxoEl = document.getElementById('utxo-container');
+      if (state.utxos.length === 0) {
+        utxoEl.innerHTML = `
+          <div style="padding:20px;font-size:12px;color:var(--muted);display:flex;justify-content:space-between;align-items:center;gap:12px;">
+            <span>No unspent outputs yet. Mine a block to earn the 50 COP coinbase reward.</span>
+            <button type="button" class="btn btn-primary" onclick="mineBlock()">Mine First Block</button>
+          </div>`;
+      } else {
+        utxoEl.innerHTML = `
+          <div style="overflow-x:auto;">
+            <table>
+              <thead><tr><th>Outpoint (txid:index)</th><th class="text-right">Amount (COP)</th><th class="text-right">Base Units</th></tr></thead>
+              <tbody>
+                ${state.utxos.map(u => `
+                  <tr>
+                    <td class="mono">${escapeHtml(truncateHex(u.txid, 16, 10))}:${Number(u.index)}</td>
+                    <td class="mono text-right" style="color:#fff;">${formatCop(u.amount)} COP</td>
+                    <td class="mono text-right">${Number(u.amount).toLocaleString('en-US')}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>`;
+      }
     }
-    async function checkBalance() {
-      const addr = document.getElementById('w-addr').value.trim();
-      if (!addr) return;
-      const res = await fetch('/balance/' + encodeURIComponent(addr)).then(r => r.json());
-      document.getElementById('w-out').textContent = JSON.stringify(res, null, 2);
+
+    function renderMempool(activeBal) {
+      document.getElementById('send-available').textContent = 'Available: ' + formatCop(activeBal) + ' COP';
+      document.getElementById('mempool-title').textContent = `Mempool (${state.mempool.length})`;
+      document.getElementById('mempool-mine-btn').classList.toggle('hidden', state.mempool.length === 0);
+      const list = document.getElementById('mempool-list');
+      if (state.mempool.length === 0) {
+        list.innerHTML = '<div style="padding:20px;font-size:12px;color:var(--muted);">Mempool is empty. Signed transactions appear here until mined into a block.</div>';
+        return;
+      }
+      list.innerHTML = state.mempool.map(tx => `
+        <div style="padding:14px 20px;font-size:12px;display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;justify-content:space-between;gap:8px;">
+            <span class="mono" style="color:#fff;">${escapeHtml(truncateHex(tx.txid, 14, 10))}</span>
+            <span style="color:var(--muted);">${escapeHtml(formatTime(tx.timestamp))}</span>
+          </div>
+          ${tx.outputs.map(o => `
+            <div class="mono" style="display:flex;justify-content:space-between;color:#CBD5E1;">
+              <span>→ ${escapeHtml(truncateHex(o.address, 12, 8))}</span>
+              <span>${formatCop(o.amount)} COP</span>
+            </div>
+          `).join('')}
+        </div>
+      `).join('');
     }
-    async function mineBlock() {
-      const addr = document.getElementById('w-addr').value.trim();
-      if (!addr) return;
-      document.getElementById('w-out').textContent = 'Mining...';
-      const res = await fetch('/mine', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ address: addr })
-      }).then(r => r.json());
-      document.getElementById('w-out').textContent = JSON.stringify(res, null, 2);
+
+    function renderExplorer() {
+      const q = (document.getElementById('explorer-search').value || '').trim().toLowerCase();
+      const blocks = [...state.chain].reverse().filter(b => {
+        if (!q) return true;
+        if (String(b.index) === q) return true;
+        if ((b.hash || '').toLowerCase().includes(q)) return true;
+        if ((b.previous_hash || '').toLowerCase().includes(q)) return true;
+        return (b.transactions || []).some(tx =>
+          (tx.txid || '').toLowerCase().includes(q) ||
+          (tx.outputs || []).some(o => (o.address || '').toLowerCase().includes(q))
+        );
+      });
+
+      const listEl = document.getElementById('explorer-block-list');
+      if (blocks.length === 0) {
+        listEl.innerHTML = `<div style="padding:20px;font-size:12px;color:var(--muted);">No blocks match "${escapeHtml(q)}".</div>`;
+      } else {
+        listEl.innerHTML = blocks.map(b => `
+          <button type="button" class="block-item ${b.index === state.selectedBlockIndex ? 'active' : ''}" onclick="inspectBlock(${Number(b.index)}, false)">
+            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
+              <span class="mono" style="font-weight:600;color:#fff;">Block #${Number(b.index)}</span>
+              <span style="color:var(--muted);">${b.transactions.length} tx · nonce ${Number(b.nonce)}</span>
+            </div>
+            <div class="mono truncate" style="font-size:12px;color:var(--muted);">${escapeHtml(b.hash)}</div>
+          </button>
+        `).join('');
+      }
+
+      const inspected = state.chain.find(b => b.index === state.selectedBlockIndex) || state.chain[state.chain.length - 1];
+      const inspEl = document.getElementById('explorer-inspector');
+      if (!inspected) {
+        inspEl.innerHTML = '<div style="font-size:12px;color:var(--muted);">Select a block to inspect.</div>';
+        return;
+      }
+
+      inspEl.innerHTML = `
+        <div style="display:flex;flex-direction:column;gap:18px;">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding-bottom:12px;border-bottom:1px solid var(--border);">
+            <div>
+              <h2 style="font-size:16px;font-weight:600;color:#fff;">Block #${Number(inspected.index)}</h2>
+              <div style="font-size:12px;color:var(--muted);">${escapeHtml(formatTime(inspected.timestamp))} · Difficulty ${Number(inspected.difficulty)} · Nonce ${Number(inspected.nonce)}</div>
+            </div>
+            <button type="button" class="btn btn-secondary" onclick="copyText('${escapeHtml(inspected.hash)}', 'Block hash copied')">Copy Hash</button>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px;font-size:12px;">
+            <div>
+              <span class="label-xs">Hash</span>
+              <code style="display:block;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:8px 12px;word-break:break-all;">${escapeHtml(inspected.hash)}</code>
+            </div>
+            <div>
+              <span class="label-xs">Previous Hash</span>
+              <code style="display:block;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:8px 12px;color:var(--muted);word-break:break-all;">${escapeHtml(inspected.previous_hash)}</code>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <h3 style="font-size:14px;font-weight:600;color:#fff;">Transactions (${inspected.transactions.length})</h3>
+            ${inspected.transactions.length === 0 ? '<div style="font-size:12px;color:var(--muted);">Genesis block contains 0 transactions.</div>' : inspected.transactions.map((tx, idx) => `
+              <div style="background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:12px;font-size:12px;display:flex;flex-direction:column;gap:8px;">
+                <div style="display:flex;justify-content:space-between;gap:8px;">
+                  <span class="mono" style="color:#fff;">${idx === 0 && tx.inputs[0] && tx.inputs[0].txid === 'coinbase' ? 'Coinbase · ' : ''}${escapeHtml(truncateHex(tx.txid, 16, 12))}</span>
+                  <span style="color:var(--muted);">${tx.inputs.length} in / ${tx.outputs.length} out</span>
+                </div>
+                <div style="border-top:1px solid var(--border);padding-top:8px;display:flex;flex-direction:column;gap:4px;">
+                  ${tx.outputs.map(o => `
+                    <div class="mono" style="display:flex;justify-content:space-between;gap:12px;color:#CBD5E1;">
+                      <span class="truncate">${escapeHtml(o.address)}</span>
+                      <span style="color:#fff;flex-shrink:0;">${formatCop(o.amount)} COP</span>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPeers() {
+      const el = document.getElementById('peers-list');
+      if (state.peers.length === 0) {
+        el.textContent = 'No peer nodes registered.';
+      } else {
+        el.innerHTML = state.peers.map(p => `<div class="mono" style="padding:4px 0;color:#CBD5E1;">${escapeHtml(p)}</div>`).join('');
+      }
+    }
+
+    function inspectBlock(index, jumpToExplorer) {
+      state.selectedBlockIndex = index;
+      if (jumpToExplorer) switchTab('explorer');
+      renderExplorer();
+    }
+
+    function setActiveWallet(address) {
+      state.activeAddress = address;
+      saveWallets();
       refreshAll();
     }
-    async function sendTx() {
-      const payload = {
-        private_key: document.getElementById('tx-priv').value.trim(),
-        recipient: document.getElementById('tx-to').value.trim(),
-        amount: Number(document.getElementById('tx-amt').value)
-      };
+
+    document.getElementById('sidebar-wallet-select').addEventListener('change', e => setActiveWallet(e.target.value));
+    document.getElementById('send-wallet-select').addEventListener('change', e => setActiveWallet(e.target.value));
+
+    function removeWallet(index) {
+      const removed = state.wallets[index];
+      state.wallets.splice(index, 1);
+      if (removed && removed.address === state.activeAddress && state.wallets[0]) {
+        state.activeAddress = state.wallets[0].address;
+      }
+      saveWallets();
+      refreshAll();
+    }
+
+    function toggleReveal(address) {
+      state.revealedKeys[address] = !state.revealedKeys[address];
+      renderWallets();
+    }
+
+    function copyText(value, message) {
+      navigator.clipboard.writeText(value).catch(() => {});
+      showNotice(message, 'success');
+    }
+
+    function copyActiveAddress() {
+      const active = getActiveWallet();
+      if (active) copyText(active.address, 'Copper address copied to clipboard.');
+    }
+
+    async function createWallet() {
+      const labelInput = document.getElementById('new-wallet-label');
+      const label = labelInput.value.trim() || `Wallet ${state.wallets.length + 1}`;
+      const w = await fetch('/wallet', { method: 'POST' }).then(r => r.json());
+      state.wallets.push({ label, address: w.address, private_key: w.private_key });
+      state.activeAddress = w.address;
+      labelInput.value = '';
+      saveWallets();
+      showNotice(`Generated Ed25519 wallet "${label}" (${truncateHex(w.address)})`, 'success');
+      refreshAll();
+    }
+
+    async function importWallet(e) {
+      e.preventDefault();
+      const priv = document.getElementById('import-priv-hex').value.trim();
+      const labelInput = document.getElementById('new-wallet-label');
+      const label = labelInput.value.trim() || `Imported ${state.wallets.length + 1}`;
+      const res = await fetch('/wallet/import', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ private_key: priv })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showNotice(data.error || 'Failed to import private key.', 'error');
+        return;
+      }
+      const existing = state.wallets.find(w => w.address === data.address);
+      if (existing) {
+        state.activeAddress = existing.address;
+        showNotice(`Switched to existing wallet "${existing.label}".`, 'neutral');
+      } else {
+        state.wallets.push({ label, address: data.address, private_key: data.private_key });
+        state.activeAddress = data.address;
+        showNotice(`Imported wallet "${label}" (${truncateHex(data.address)})`, 'success');
+      }
+      document.getElementById('import-priv-hex').value = '';
+      labelInput.value = '';
+      saveWallets();
+      refreshAll();
+    }
+
+    async function mineBlock() {
+      const active = getActiveWallet();
+      if (!active || state.mining) return;
+      state.mining = true;
+      const topBtn = document.getElementById('top-mine-btn');
+      topBtn.disabled = true;
+      topBtn.textContent = 'Mining Block...';
+      showNotice(`Mining block #${state.chain.length} to ${truncateHex(active.address)}...`, 'neutral');
+      try {
+        const res = await fetch('/mine', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ address: active.address })
+        });
+        const block = await res.json();
+        if (!res.ok) {
+          showNotice(block.error || 'Mining failed.', 'error');
+        } else {
+          state.selectedBlockIndex = block.index;
+          showNotice(`Block #${block.index} mined (nonce ${block.nonce})`, 'success');
+          await refreshAll();
+        }
+      } finally {
+        state.mining = false;
+        topBtn.disabled = false;
+        topBtn.textContent = 'Mine Block';
+      }
+    }
+
+    function setUnitMode(mode) {
+      state.unitMode = mode;
+      document.querySelectorAll('[data-unit]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.unit === mode);
+      });
+    }
+
+    function fillOtherWallet() {
+      const other = state.wallets.find(w => w.address !== state.activeAddress);
+      if (other) document.getElementById('send-recipient').value = other.address;
+    }
+
+    async function sendTransaction(e) {
+      e.preventDefault();
+      const active = getActiveWallet();
+      if (!active) return;
+      const recipient = document.getElementById('send-recipient').value.trim();
+      const numeric = Number(document.getElementById('send-amount').value);
+      if (!Number.isFinite(numeric) || numeric <= 0) {
+        showNotice('Enter a positive transfer amount.', 'error');
+        return;
+      }
+      const amountUnits = state.unitMode === 'COP' ? Math.round(numeric * COIN) : Math.round(numeric);
       const res = await fetch('/transactions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      }).then(r => r.json());
-      document.getElementById('tx-out').textContent = JSON.stringify(res, null, 2);
+        body: JSON.stringify({
+          private_key: active.private_key,
+          recipient,
+          amount: amountUnits
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showNotice(data.error || 'Transaction rejected.', 'error');
+        return;
+      }
+      showNotice(`Signed & queued transaction ${truncateHex(data.txid)} in mempool.`, 'success');
       refreshAll();
     }
-    refreshAll();
+
+    async function verifyChain() {
+      const res = await fetch('/verify', { method: 'POST' }).then(r => r.json());
+      showNotice(
+        res.valid
+          ? `Consensus check passed across all ${res.height} blocks.`
+          : 'Chain integrity verification failed.',
+        res.valid ? 'success' : 'error'
+      );
+      refreshAll();
+    }
+
+    async function setDifficulty(d) {
+      const res = await fetch('/difficulty', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ difficulty: d })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        showNotice(`Mining difficulty set to ${data.difficulty} leading zeros.`, 'neutral');
+        refreshAll();
+      } else {
+        showNotice(data.error || 'Failed to set difficulty.', 'error');
+      }
+    }
+
+    async function addPeer(e) {
+      e.preventDefault();
+      const input = document.getElementById('peer-url-input');
+      const url = input.value.trim();
+      if (!url) return;
+      const res = await fetch('/peers', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showNotice(data.error || 'Could not add peer.', 'error');
+        return;
+      }
+      input.value = '';
+      showNotice(`Added peer ${url}`, 'success');
+      refreshAll();
+    }
+
+    (async function init() {
+      await ensureInitialWallets();
+      await refreshAll();
+    })();
   </script>
 </body>
 </html>
